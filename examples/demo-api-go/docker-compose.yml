@@ -1,0 +1,9 @@
+services:
+  api:
+    image: hashicorp/http-echo:1.0.0
+    command: ["-listen=:8080", "-text=swarmops-demo-ok"]
+    ports:
+      - "8080:8080"
+
+# Placeholder de Fase 0.
+# La demo API real para benchmark se implementará en la fase deploy.
