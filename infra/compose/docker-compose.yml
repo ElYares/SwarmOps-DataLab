@@ -1,0 +1,126 @@
+name: swarmops-datalab
+
+services:
+  api:
+    image: golang:1.24-alpine
+    container_name: swarmops-api
+    working_dir: /workspace
+    command: ["sh", "-c", "echo 'SwarmOps API scaffold placeholder'; tail -f /dev/null"]
+    environment:
+      APP_ENV: ${APP_ENV:-local}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_URL: ${DATABASE_URL:-postgres://swarmops:swarmops@postgres:5432/swarmops?sslmode=disable}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+    volumes:
+      - ../..:/workspace
+    ports:
+      - "${API_PORT:-8080}:8080"
+    depends_on:
+      - postgres
+      - redis
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: swarmops-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-swarmops}
+      POSTGRES_USER: ${POSTGRES_USER:-swarmops}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-swarmops}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    container_name: swarmops-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+
+  optimizer:
+    image: python:3.12-slim
+    container_name: swarmops-optimizer
+    working_dir: /workspace
+    command: ["sh", "-c", "echo 'Optimizer placeholder'; tail -f /dev/null"]
+    volumes:
+      - ../..:/workspace
+    profiles: ["future"]
+
+  etl-runner:
+    image: python:3.12-slim
+    container_name: swarmops-etl-runner
+    working_dir: /workspace
+    command: ["sh", "-c", "echo 'ETL runner placeholder'; tail -f /dev/null"]
+    volumes:
+      - ../..:/workspace
+    profiles: ["future"]
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    container_name: swarmops-prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    profiles: ["observability"]
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    container_name: swarmops-grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+    volumes:
+      - grafana_data:/var/lib/grafana
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    profiles: ["observability"]
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    container_name: swarmops-cadvisor
+    privileged: true
+    ports:
+      - "${CADVISOR_PORT:-8081}:8080"
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+    profiles: ["observability"]
+
+  node-exporter:
+    image: prom/node-exporter:v1.8.2
+    container_name: swarmops-node-exporter
+    command:
+      - "--path.rootfs=/host"
+    ports:
+      - "${NODE_EXPORTER_PORT:-9100}:9100"
+    volumes:
+      - /:/host:ro,rslave
+    profiles: ["observability"]
+
+  minio:
+    image: quay.io/minio/minio:RELEASE.2024-08-17T01-24-54Z
+    container_name: swarmops-minio
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minio123}
+    ports:
+      - "${MINIO_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - minio_data:/data
+    profiles: ["artifacts"]
+
+volumes:
+  postgres_data:
+  redis_data:
+  grafana_data:
+  minio_data:
