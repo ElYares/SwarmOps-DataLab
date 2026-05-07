@@ -97,9 +97,11 @@ docs/               # Diseño, requerimientos y roadmap
 ## Documentación
 
 - [Plan de acción](docs/action-plan.md)
+- [Plan por fases](docs/phases-plan.md)
 - [Arquitectura](docs/architecture.md)
 - [Requerimientos](docs/requirements.md)
 - [Roadmap](docs/roadmap.md)
+- [Guía de pruebas](docs/testing-guide.md)
 - [PSO](docs/pso.md)
 - [ETL](docs/etl.md)
 
