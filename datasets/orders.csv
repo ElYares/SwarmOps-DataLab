@@ -1,0 +1,4 @@
+order_id,customer_id,amount,status,created_at
+1,101,120.50,paid,2026-05-01T10:00:00Z
+2,102,45.00,pending,2026-05-01T10:05:00Z
+3,103,310.99,paid,2026-05-01T10:08:00Z
