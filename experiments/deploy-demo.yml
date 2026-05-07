@@ -1,0 +1,63 @@
+name: api-docker-optimization
+mode: deploy
+
+target:
+  compose_file: ./examples/demo-api-go/docker-compose.yml
+  service: api
+  health_url: http://localhost:8080/health
+
+benchmark:
+  tool: k6
+  script: ./benchmarks/k6/api-load-test.js
+  vus: 50
+  duration: 60s
+
+variables:
+  cpu_limit:
+    type: float
+    min: 0.5
+    max: 4.0
+
+  memory_limit_mb:
+    type: int
+    min: 256
+    max: 4096
+
+  workers:
+    type: int
+    min: 1
+    max: 16
+
+  db_pool_size:
+    type: int
+    min: 5
+    max: 100
+
+  cache_enabled:
+    type: bool
+
+objectives:
+  minimize:
+    - p95_latency_ms
+    - error_rate
+    - cpu_usage
+    - memory_usage
+
+  maximize:
+    - requests_per_second
+
+fitness:
+  weights:
+    p95_latency_ms: 0.35
+    error_rate: 0.25
+    cpu_usage: 0.15
+    memory_usage: 0.10
+    requests_per_second: -0.15
+
+pso:
+  particles: 12
+  iterations: 20
+  inertia: 0.7
+  cognitive: 1.5
+  social: 1.5
+  seed: 42
