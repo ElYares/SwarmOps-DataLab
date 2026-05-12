@@ -20,7 +20,7 @@ from swarmops_optimizer.encoding.decoder import decode_position, vector_layout
 from swarmops_optimizer.encoding.variable import MixedVariable
 from swarmops_optimizer.fitness import FitnessResult, FitnessSpec, calculate_fitness
 
-from .particle import Particle
+from .particle import EvaluationRecord, Particle
 from .swarm import SwarmState
 from .velocity import initial_velocity, update_position, update_velocity
 
@@ -129,10 +129,23 @@ class PSOOptimizer:
                 outcome = self._evaluate_particle(particle, iteration)
                 fitness_result = self._resolve_fitness(outcome)
 
+                evaluation = EvaluationRecord.from_components(
+                    iteration=iteration,
+                    particle_index=particle.index,
+                    position=particle.position,
+                    config=particle.current_config or {},
+                    metrics=fitness_result.raw_metrics,
+                    status=outcome.status,
+                    duration_ms=outcome.duration_ms,
+                    artifacts=outcome.artifacts,
+                    fitness_result=fitness_result,
+                )
+
                 particle.register_evaluation(
                     config=particle.current_config or {},
                     metrics=fitness_result.raw_metrics,
                     fitness=fitness_result.fitness_score,
+                    evaluation=evaluation,
                 )
                 swarm.register_global_candidate(particle)
 

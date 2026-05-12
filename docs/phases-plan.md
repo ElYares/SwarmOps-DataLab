@@ -54,7 +54,7 @@ El proyecto ya tiene layout, contratos documentales base y arranque inicial del 
 
 ### Estado
 
-Siguiente fase a ejecutar.
+En ejecución avanzada.
 
 ### Objetivo
 
@@ -212,121 +212,35 @@ Al terminar esta fase debe existir una librería Python capaz de:
 
 ### Progreso actual dentro de la fase
 
-Estado del bloque inicial:
+Estado actual del núcleo:
 
 - contrato de variables mixtas: completado
 - encoding y decoding: completado
-- bounds: completado
-- validación básica de schema: completado
-- pruebas del contrato de variables: completadas
+- bounds y clipping: completados
+- validación básica de schema y dimensión: completada
+- fitness y normalización: completados
+- `particle`, `velocity`, `swarm` y `optimizer`: completados
+- serialización base del resultado: completada
+- pruebas matemáticas y funcionales: completadas
+- trazabilidad serializable por evaluación: completada
 
-Siguiente bloque a ejecutar:
+El optimizador ya soporta dos rutas válidas de evaluación:
 
-- `fitness/normalization.py`
-- `fitness/calculator.py`
+- `evaluator -> fitness_score` directo
+- `evaluator -> raw metrics -> fitness_spec -> calculate_fitness`
 
-La razón de este orden es que no conviene construir `particle`, `swarm` y `optimizer` sin haber cerrado antes cómo se transforman métricas heterogéneas en una señal de fitness consistente.
+### Qué falta para declarar Fase 1 cerrada
 
-### Plan de acción inmediato para fitness
+Pendientes de cierre fino:
 
-#### 1. Definir contrato de métricas normalizadas
+- endurecer más el contrato del evaluador con validaciones adicionales
+- decidir si la trazabilidad debe conservarse solo por partícula o también como log agregado por run
+- definir el shape exacto que consumirá la API de Fase 2 al persistir runs y evaluations
+- documentar el contrato final del optimizador en un documento dedicado, no solo en bitácora y tests
 
-Primero se debe fijar cómo entra una evaluación al motor de fitness.
+### Estado recomendado
 
-Entrada esperada:
-
-- métricas crudas del evaluador
-- lista de objetivos a minimizar
-- lista de objetivos a maximizar
-- pesos definidos en el experimento
-
-Salida esperada:
-
-- métricas orientadas a minimización
-- métricas normalizadas
-- contribución ponderada por métrica
-- fitness total
-
-#### 2. Implementar `fitness/normalization.py`
-
-Este módulo debe encargarse de:
-
-- convertir métricas a una escala comparable
-- evitar que una métrica domine a las demás por su magnitud
-- preparar señales consistentes para el cálculo final
-
-Alcance recomendado del primer incremento:
-
-- normalización min-max
-- inversión interna de métricas a maximizar
-- clipping defensivo en rangos inválidos
-- helpers puros y deterministas
-
-#### 3. Implementar `fitness/calculator.py`
-
-Este módulo debe encargarse de:
-
-- recibir métricas crudas
-- aplicar orientación de objetivos
-- normalizar
-- aplicar pesos
-- sumar contribuciones
-- devolver fitness final y breakdown explicable
-
-El resultado no debe ser solo un número. También debe devolver trazabilidad para debugging y reportes.
-
-#### 4. Definir estructuras de salida
-
-Se recomienda que el cálculo de fitness exponga:
-
-- `raw_metrics`
-- `oriented_metrics`
-- `normalized_metrics`
-- `weighted_contributions`
-- `fitness_score`
-
-Esto permitirá auditar por qué una configuración ganó o perdió.
-
-#### 5. Cubrir pruebas del bloque
-
-Las pruebas de fitness deben validar:
-
-- orientación correcta de métricas a maximizar
-- normalización estable
-- suma ponderada correcta
-- comportamiento con métricas faltantes
-- comportamiento con pesos faltantes o inconsistentes
-- determinismo del cálculo
-
-#### 6. Resultado esperado del siguiente bloque
-
-Al terminar `normalization.py` y `calculator.py` el optimizador ya tendrá resuelta la parte semántica de evaluación, y entonces sí será correcto pasar a:
-
-- `pso/particle.py`
-- `pso/velocity.py`
-- `pso/swarm.py`
-- `pso/optimizer.py`
-
-#### Qué haremos exactamente en este bloque
-
-El bloque de fitness debe encargarse de:
-
-- recibir métricas crudas del evaluador
-- orientar métricas de `maximize` para tratarlas como minimización interna
-- normalizar métricas para que no dominen por escala
-- aplicar pesos
-- calcular `fitness_score`
-- devolver trazabilidad suficiente para explicar el resultado
-
-La salida esperada del cálculo debe incluir:
-
-- `raw_metrics`
-- `oriented_metrics`
-- `normalized_metrics`
-- `weighted_contributions`
-- `fitness_score`
-
-Esto es importante porque el optimizador no solo debe decidir, también debe poder explicar por qué una configuración fue mejor que otra.
+La fase ya no está “por iniciar”. Técnicamente está en tramo final de cierre. El núcleo PSO ya es utilizable localmente y la discusión ya no es de implementación base, sino de endurecimiento de contrato para integración.
 
 ### Entregables
 

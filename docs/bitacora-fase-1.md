@@ -375,10 +375,54 @@ La salida observada confirma que ya funcionan correctamente:
 - historial por iteración
 - reproducibilidad razonable con `seed`
 
+## Validación automatizada ya existente
+
+Además de la corrida manual, la librería ya cuenta con pruebas automatizadas para:
+
+- contrato de variables mixtas
+- bounds, clipping y vector layout
+- normalización y cálculo de fitness
+- convergencia sobre `Sphere`
+- convergencia sobre `Rastrigin`
+- soporte de variables mixtas en PSO
+- reproducibilidad por `seed`
+- serialización del resultado del optimizador
+
+## Ajustes de cierre agregados después de la demo manual
+
+Después de validar el demo, se reforzó el cierre de Fase 1 con estos puntos:
+
+- prueba de integración del flujo `evaluator -> metrics -> fitness_spec -> calculate_fitness`
+- trazabilidad serializable por evaluación con:
+  - `iteration`
+  - `particle_index`
+  - `position`
+  - `config`
+  - `metrics`
+  - `status`
+  - `duration_ms`
+  - `artifacts`
+  - `fitness_score`
+  - `fitness_breakdown`
+- pruebas de borde para:
+  - `status != completed`
+  - falta de `fitness_score` y `fitness_spec`
+  - monotonicidad del `global_best` en el historial
+
+## Estado real de Fase 1
+
+La fase ya no está en arranque. El núcleo técnico del optimizador quedó funcional y probado a nivel local.
+
+Lo pendiente ya no es construir el PSO base, sino cerrar el contrato que consumirá la futura capa de API/workers:
+
+- shape final de persistencia de runs y evaluations
+- validaciones adicionales del evaluador
+- acoplamiento formal con los contratos de Fase 2
+
 ## Siguiente paso sugerido
 
-Después de esta validación manual, el siguiente paso natural es conectar el evaluador del PSO con un caso más cercano al dominio real:
+El siguiente paso natural ya no es otra demo matemática. Lo correcto es preparar el contrato de integración para Fase 2:
 
-- evaluador ETL simplificado
-- evaluador deploy simplificado
-- integración futura con API y runs persistidos
+- definir payload de run/evaluation persistible
+- mapear el resultado del optimizador al modelo de API
+- conectar un evaluador simplificado más cercano al dominio real

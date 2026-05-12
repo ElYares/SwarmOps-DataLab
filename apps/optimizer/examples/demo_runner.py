@@ -21,10 +21,20 @@ class DemoEvaluator:
     def __call__(
         self, config: dict[str, float], context: EvaluationContext
     ) -> EvaluationOutcome:
-        fitness = sum(value**2 for value in config.values())
+        sphere = sum(value**2 for value in config.values())
         return EvaluationOutcome(
-            metrics={"sphere": fitness},
-            fitness_score=fitness,
+            metrics={
+                "p95_latency_ms": 100.0 + sphere * 100.0,
+                "error_rate": sphere / 10.0,
+                "requests_per_second": 5000.0 - sphere * 1000.0,
+            },
+            duration_ms=25,
+            artifacts=[
+                {
+                    "kind": "trace",
+                    "path": f"artifacts/iter-{context.iteration}-particle-{context.particle_index}.json",
+                }
+            ],
         )
 
 
@@ -35,6 +45,22 @@ class OptimizerPlayground:
                 "x": {"type": "float", "min": -5.12, "max": 5.12},
                 "y": {"type": "float", "min": -5.12, "max": 5.12},
             }
+        )
+
+    def build_fitness_spec(self) -> FitnessSpec:
+        return FitnessSpec.from_experiment(
+            minimize=["p95_latency_ms", "error_rate"],
+            maximize=["requests_per_second"],
+            weights={
+                "p95_latency_ms": 0.5,
+                "error_rate": 0.3,
+                "requests_per_second": -0.2,
+            },
+            metric_ranges={
+                "p95_latency_ms": MetricRange(100.0, 600.0),
+                "error_rate": MetricRange(0.0, 1.0),
+                "requests_per_second": MetricRange(0.0, 5000.0),
+            },
         )
 
     def run_encoding_demo(self):
@@ -66,22 +92,9 @@ class OptimizerPlayground:
         print("roundtrip:", decode_position(encoded, variables))
 
     def run_fitness_demo(self):
-        spec = FitnessSpec.from_experiment(
-            minimize=["p95_latency_ms", "error_rate"],
-            maximize=["requests_per_second"],
-            weights={
-                "p95_latency_ms": 0.5,
-                "error_rate": 0.3,
-                "requests_per_second": -0.2,
-            },
-            metric_ranges={
-                "p95_latency_ms": MetricRange(100.0, 500.0),
-                "error_rate": MetricRange(0.0, 0.1),
-                "requests_per_second": MetricRange(1000.0, 5000.0),
-            },
-        )
+        spec = self.build_fitness_spec()
 
-        result = calculate_fitness(
+        resutl = calculate_fitness(
             {
                 "p95_latency_ms": 200.0,
                 "error_rate": 0.02,
@@ -90,8 +103,8 @@ class OptimizerPlayground:
             spec,
         )
 
-        print("\n=== FITNESS RESULT===")
-        print(result.to_dict())
+        print("\n=== FITNESS RESULT ==")
+        print(resutl.to_dict())
 
     def build_optimizer(self):
         return PSOOptimizer(
@@ -105,6 +118,7 @@ class OptimizerPlayground:
                 seed=42,
             ),
             evaluator=DemoEvaluator(),
+            fitness_spec=self.build_fitness_spec(),
         )
 
     def run_pso_demo(self):
@@ -113,6 +127,11 @@ class OptimizerPlayground:
         print("best_fitness:", result.best_fitness)
         print("best_config:", result.best_config)
         print("history_len:", len(result.swarm.history))
+        print("global_best_metrics:", result.swarm.global_best_metrics)
+
+        first_particle = result.swarm.particles[0]
+        print("\n=== FIRST EVALUATION TRACE ===")
+        print(first_particle.evaluation_history[0].to_dict())
 
     def run(self):
         self.run_encoding_demo()
